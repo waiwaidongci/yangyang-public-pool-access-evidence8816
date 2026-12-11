@@ -1,5 +1,5 @@
 """Wire each guide's actions through the same transactional operator interface."""
-from . import audiences, decisions, desk, index, releases
+from . import audiences, credentials, decisions, desk, handoff, index, releases
 
 
 def configure(db):
@@ -7,6 +7,8 @@ def configure(db):
     audiences.configure(db)
     index.configure(db)
     desk.configure(db)
+    credentials.configure(db)
+    handoff.configure(db)
 
 
 def stage(db, data):
@@ -41,6 +43,26 @@ ACTIONS = {
     "prepare-evidence-copy": desk.prepare,
     "issue-evidence-copy": desk.issue,
     "withdraw-evidence-copy": desk.withdraw,
+    "register-reception-counter": credentials.register_counter,
+    "register-visitor-group": credentials.register_group,
+    "register-reception-attendant": credentials.register_attendant,
+    "issue-reception-credential": credentials.issue_credential,
+    "renew-reception-credential": credentials.renew_credential,
+    "read-renewal-record": credentials.read_renewal,
+    "inspect-reception-scope": credentials.inspect_scope,
+    "open-handoff-shift": handoff.open_shift,
+    "read-handoff-shift": handoff.read_shift,
+    "sign-handoff-document": handoff.sign_document,
+    "read-handoff-receipt": handoff.read_receipt,
 }
 
-REPLAY_ACTIONS = set()
+REPLAY_ACTIONS = {
+    "sign-handoff-document",
+}
+
+READ_ACTIONS = {
+    "read-renewal-record",
+    "inspect-reception-scope",
+    "read-handoff-shift",
+    "read-handoff-receipt",
+}

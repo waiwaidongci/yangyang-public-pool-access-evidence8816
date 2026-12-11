@@ -43,9 +43,12 @@ service/             业务服务包
   snapshot_report.py  备份完整性、摘要与表行数
   domain/           持久化业务状态、约束和计算
     audiences.py       Maintain current audience profiles with sponsor and channel constraints.
+    credentials.py     证件签发换证、按柜台记录实际可收范围增减与快速换证查询
     decisions.py       Use structured domain evidence and preserve exact quoted provenance.
     desk.py            Capture follow-up questions and enforce reviewed handoff state transitions.
+    handoff.py         分层意愿稳定排班、现场资格复核与可重放签收
     index.py           Retrieve snapshot-local evidence and produce extractive, reader-bound proofs.
+    matching.py        弱稳定、最大基数与首选帕累托择优的二分匹配引擎
     releases.py        Stage immutable source snapshots and cut over atomically to a reviewed edition.
     workflow.py        Wire each guide's actions through the same transactional operator interface.
 tests/               领域规则、持久化、HTTP 与 CLI 的回归测试

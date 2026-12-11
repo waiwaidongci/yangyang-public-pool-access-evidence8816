@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
+import threading
 
 
 class Storage:
@@ -9,6 +10,10 @@ class Storage:
         self.path = Path(path)
         self.configure = configure
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._local = threading.local()
+        # Keyed by thread object so a recycled thread id cannot inherit a dead connection.
+        self._thread_connections = {}
+        self._pool_lock = threading.Lock()
         with self.connection() as db:
             mode = db.execute("PRAGMA journal_mode=WAL").fetchone()[0]
             if mode != "wal":
@@ -33,15 +38,36 @@ class Storage:
                 """)
                 self.configure(db)
 
-    @contextmanager
-    def connection(self):
+    def _connect(self):
         db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
         db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        return db
+
+    @contextmanager
+    def connection(self, pooled=False):
+        if not pooled:
+            db = self._connect()
+            try:
+                yield db
+            finally:
+                db.close()
+            return
+        existing = getattr(self._local, "connection", None)
+        if existing is not None:
+            yield existing
+            return
+        # Each thread keeps its own dedicated connection; SQLite connections
+        # never migrate between threads.
+        thread = threading.current_thread()
+        db = self._connect()
+        self._local.connection = db
+        with self._pool_lock:
+            self._thread_connections[thread] = db
         try:
-            db.execute("PRAGMA foreign_keys=ON")
             yield db
         finally:
-            db.close()
+            self._local.connection = None
 
     @staticmethod
     @contextmanager
@@ -54,6 +80,13 @@ class Storage:
         except BaseException:
             db.rollback()
             raise
+
+    def close(self):
+        with self._pool_lock:
+            connections = list(self._thread_connections.values())
+            self._thread_connections.clear()
+        for db in connections:
+            db.close()
 
     def ready(self):
         with self.connection() as db:

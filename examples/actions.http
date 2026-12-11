@@ -321,3 +321,148 @@ Content-Type: application/json
     "required_minutes": 25
   }
 }
+
+###
+
+# Reception desk: register the roster, then issue and renew a credential.
+POST {{base}}/v1/actions/register-reception-counter
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "counter": "north-counter"
+}
+
+###
+
+POST {{base}}/v1/actions/register-visitor-group
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "visitor_group": "elm-team-1"
+}
+
+###
+
+POST {{base}}/v1/actions/register-reception-attendant
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "attendant": "librarian-1"
+}
+
+###
+
+POST {{base}}/v1/actions/issue-reception-credential
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "attendant": "librarian-1",
+  "effective": 1,
+  "expires": 30,
+  "entries": [
+    {
+      "kind": "register",
+      "visitor_group": "elm-team-1",
+      "counter": "north-counter"
+    }
+  ]
+}
+
+###
+
+# A date-only extension returns an empty changes list.
+POST {{base}}/v1/actions/renew-reception-credential
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "attendant": "librarian-1",
+  "expected_version": 1,
+  "effective": 20,
+  "expires": 60,
+  "entries": [
+    {
+      "kind": "register",
+      "visitor_group": "elm-team-1",
+      "counter": "north-counter"
+    }
+  ]
+}
+
+###
+
+POST {{base}}/v1/actions/read-renewal-record
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "attendant": "librarian-1",
+  "day": 25
+}
+
+###
+
+# Open a shift with tiered (tie-capable) preferences and waiting documents.
+POST {{base}}/v1/actions/open-handoff-shift
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "shift": "morning",
+  "day": 40,
+  "groups": [
+    "elm-team-1"
+  ],
+  "attendants": [
+    "librarian-1"
+  ],
+  "group_preferences": {
+    "elm-team-1": [
+      [
+        "librarian-1"
+      ]
+    ]
+  },
+  "attendant_preferences": {
+    "librarian-1": [
+      [
+        "elm-team-1"
+      ]
+    ]
+  },
+  "documents": [
+    {
+      "document": "doc-1",
+      "visitor_group": "elm-team-1",
+      "counter": "north-counter"
+    }
+  ]
+}
+
+###
+
+# Idempotency-Key makes a retried sign-off return the same receipt once.
+POST {{base}}/v1/actions/sign-handoff-document
+Content-Type: application/json
+Idempotency-Key: elm-morning-doc-1
+
+{
+  "desk": "elm-reception",
+  "shift": "morning",
+  "document": "doc-1",
+  "attendant": "librarian-1"
+}
+
+###
+
+POST {{base}}/v1/actions/read-handoff-shift
+Content-Type: application/json
+
+{
+  "desk": "elm-reception",
+  "shift": "morning"
+}
